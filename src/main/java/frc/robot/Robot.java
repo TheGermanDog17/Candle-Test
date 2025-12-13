@@ -8,11 +8,13 @@ import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import com.ctre.phoenix.led.CANdle;
+import com.ctre.phoenix.led.CANdle.LEDStripType;
 import com.ctre.phoenix.led.CANdleConfiguration;
 import com.ctre.phoenix6.signals.StatusLedWhenActiveValue;
 import com.ctre.phoenix6.signals.StripTypeValue;
 import com.ctre.phoenix6.controls.SolidColor;
 import com.ctre.phoenix6.signals.RGBWColor;
+import com.ctre.phoenix.led.RainbowAnimation;
 
 import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj.util.Color; 
@@ -23,63 +25,51 @@ import edu.wpi.first.wpilibj.util.Color;
  * this project, you must also update the Main.java file in the project.
  */
 public class Robot extends TimedRobot {
- 
-  private static final RGBWColor KColorRed = new RGBWColor(255, 0, 0, 0);
-  /*
-     * Start and end index for LED animations.
-     * 0-7 are onboard, 8-399 are an external strip.
-     * CANdle supports 8 animation slots (0-7).
-     */
-  private static final int KSlot0StartIdx = 0;
-  private static final int KSlot0EndIdx = 67;
-  
-  private final CANdle m_candle = new CANdle(1, "rio");
-  private final XboxController m_controller = new XboxController(0);
 
-  private enum AnimationType {
-    None,
-    ColorFlow,
-    Fire,
-    Larson,
-    Rainbow,
-    RgbFade,
-    SingleFade,
-    Strobe,
-    Twinkle,
-    TwinkleOff,
-}
-  
-  public Robot() {
-    var cfg = new CANdleConfiguration();
+  // CAN ID of the CANdle
+  private final CANdle candle = new CANdle(1);
 
-    cfg.stripType = CANdle.LEDStripType.GRB;
-    cfg.brightnessScalar = 0.5;
-    cfg.statusLedOffWhenActive = false;
+  // Xbox controller on USB port 0
+  private final XboxController controller = new XboxController(0);
 
-    m_candle.configAllSettings(cfg);
+  private final RainbowAnimation rianbow = new RainbowAnimation(1.0, 0.7, 68);
 
+  private boolean rainbowRunning = false;
 
-    if (m_controller.getXButton()) {
-      m_candle.setLEDs(255, 0, 0, 0, KSlot0StartIdx, KSlot0EndIdx);
-    }
+  @Override
+  public void robotInit() {
 
-    
+     CANdleConfiguration config = new CANdleConfiguration();
+
+     config.stripType = LEDStripType.RGB;   // WS2812 / NeoPixel
+     config.brightnessScalar = 1.0;         // 100% brightness
+     config.disableWhenLOS = false;
+
+      candle.configAllSettings(config);
+
+      // Optional: turn off LEDs at startup
+      candle.clearAnimation(0);
+      rainbowRunning = false;
   }
 
-  
   @Override
-  public void robotPeriodic() {}
+  public void teleopPeriodic() {
 
-  /**
-   * This autonomous (along with the chooser code above) shows how to select between different
-   * autonomous modes using the dashboard. The sendable chooser code works with the Java
-   * SmartDashboard. If you prefer the LabVIEW Dashboard, remove all of the chooser code and
-   * uncomment the getString line to get the auto name from the text box below the Gyro
-   *
-   * <p>You can add additional auto modes by adding additional comparisons to the switch structure
-   * below with additional strings. If using the SendableChooser make sure to add them to the
-   * chooser code above as well.
-   */
+    boolean xPressed = controller.getXButton();
+
+      // X button = button 3
+      if (xPressed && !rainbowRunning) {
+          // Solid red
+          candle.animate(rianbow,0);
+          rainbowRunning = true;
+      } 
+      if (!xPressed && rainbowRunning) {
+          // Turn LEDs off
+          candle.animate(rianbow,0);
+          rainbowRunning = false;
+      }
+  
+}
   @Override
   public void autonomousInit() {}
 
@@ -92,8 +82,6 @@ public class Robot extends TimedRobot {
   public void teleopInit() {}
 
   /** This function is called periodically during operator control. */
-  @Override
-  public void teleopPeriodic() {}
 
   /** This function is called once when the robot is disabled. */
   @Override
